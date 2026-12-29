@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>东坡行迹 · 苏轼的一生</title>
+
+<!-- =========================================================
+     腾讯地图 GL —— WorkBuddy 代理模式
+     1. 必须在 SDK 之前配置 _TMapSecurityConfig；
+     2. SDK 地址不带 key 参数，前端不出现任何地图密钥；
+     3. 占位符由 WorkBuddy 运行环境注入，本地双击时若未注入则进入纸色兜底。
+     ========================================================= -->
+<script>
+window._TMapSecurityConfig = (function () {
+  var PORT   = "WB_HTTP_PORT";     // 本地代理端口占位符
+  var SECRET = "WB_TMAP_SECRET";   // 会话密钥占位符（仅随配置传递，不参与前端请求拼接）
+  var origin = (location.protocol === "file:")
+    ? ("http://127.0.0.1:" + PORT)
+    : location.origin;
+  // 标记本地 file:// 且占位符未被替换的情形，供启动时给出诚实、即时的兜底提示
+  window.__tmapProxyLikelyMissing = (location.protocol === "file:" && /WB_HTTP_PORT/i.test(PORT));
+  return {
+    serviceHost: origin + "/_TMapService",
+    secret: SECRET
+  };
+})();
+</script>
+<script charset="utf-8" src="https://map.qq.com/api/gljs?v=1.exp" onerror="window.__TMAP_SDK_ERROR = true;"></script>
+
+<style>
+/* =========================================================
+   0. 设计变量 —— 宣纸 / 墨 / 朱砂 / 石青 / 淡金
+   ========================================================= */
+:root{
+  --paper:#F7F3E9;
+  --paper-deep:#EFE7D7;
+  --paper-warm:#FBF7EC;
+  --ink:#2B2620;
+  --ink-soft:#5B5247;
+  --ink-mute:#8B8071;
+  --cinnabar:#B23A2E;
+  --cinnabar-deep:#8D2A20;
+  --cinnabar-light:#C65748;
+  --stone:#3F6B6A;
+  --stone-deep:#2F5251;
+  --gold:#A9894F;
+  --gold-light:#D0AC68;
+  --line:rgba(90,72,48,.18);
+  --line-strong:rgba(90,72,48,.34);
+  --font-title:"STKaiti","KaiTi","Kaiti SC","Songti SC","STSong","SimSun",serif;
+  --font-body:"Songti SC","STSong","SimSun","Noto Serif SC",serif;
+  /* 内联 SVG 纸纤维噪点，无外部资源依赖 */
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.29 0 0 0 0 0.19 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* =========================================================
+   1. 基础
+   ========================================================= */
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  min-width:1120px;
+  overflow:auto;
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:14px;
+  line-height:1.6;
+  background-color:var(--paper);
+  background-image:
+    var(--noise),
+    radial-gradient(1100px 620px at 10% -10%, rgba(255,255,255,.72), rgba(255,255,255,0) 62%),
+    radial-gradient(1000px 600px at 96% 2%, rgba(214,192,158,.28), rgba(214,192,158,0) 64%),
+    linear-gradient(180deg, #F8F4EA, #F4EEDF);
+  background-size:220px 220px, auto, auto, auto;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,p,ol,li,figure,blockquote{margin:0;}
+ol{padding:0;list-style:none;}
+button{font-family:inherit;color:inherit;}
+button:focus-visible{outline:2px solid var(--cinnabar);outline-offset:2px;}
+
+/* =========================================================
+   2. 整体卷轴版式
+   ========================================================= */
+.app{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  height:100vh;
+  min-height:632px;
+  padding:12px 22px 12px;
+  overflow:hidden;
+}
+.masthead{
+  position:relative;
+  z-index:2;
+  flex:0 0 auto;
+  height:70px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 6px 9px;
+}
+.masthead::after{
+  content:"";
+  position:absolute;
+  left:6px; right:6px; bottom:0;
+  height:1px;
+  background:linear-gradient(90deg, rgba(90,72,48,0), var(--line-strong) 9%, var(--line-strong) 91%, rgba(90,72,48,0));
+}
+.brand{display:flex;align-items:center;gap:14px;min-width:0;}
+.brand-title h1{
+  font-family:var(--font-title);
+  font-size:36px;
+  font-weight:600;
+  line-height:1.05;
+  letter-spacing:.11em;
+  color:var(--ink);
+  text-shadow:0 1px 0 rgba(255,255,255,.55);
+}
+.brand-sub{
+  margin-top:5px;
+  font-size:11px;
+  line-height:1.35;
+  letter-spacing:.25em;
+  color:var(--ink-soft);
+  white-space:nowrap;
+}
+.head-meta{display:flex;align-items:center;gap:18px;}
+.head-quote{
+  font-family:var(--font-title);
+  font-size:14px;
+  line-height:1.72;
+  letter-spacing:.16em;
+  color:var(--ink-soft);
+  text-align:right;
+  white-space:nowrap;
+}
+.head-rule{width:1px;height:32px;background:linear-gradient(180deg, transparent, var(--line-strong), transparent);}
+.head-years{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap;}
+.head-years b{font-size:15px;font-weight:600;letter-spacing:.13em;color:var(--ink);font-variant-numeric:tabular-nums;}
+.head-years span{font-size:10.5px;letter-spacing:.18em;color:var(--ink-mute);}
+
+/* 朱砂印章（通用） */
+.seal{
+  position:relative;
+  display:inline-flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 auto;
+  width:40px;height:40px;
+  border-radius:2px;
+  color:#FBF3E4;
+  font-family:var(--font-title);
+  font-weight:600;
+  font-size:15px;
+  line-height:1.02;
+  letter-spacing:0;
+  background:radial-gradient(circle at 32% 24%, #C85747 0%, #B23A2E 48%, #8D2A20 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(251,243,228,.52),
+    inset 0 0 0 3.5px rgba(141,42,32,.55),
+    0 3px 7px -2px rgba(86,28,20,.45);
+  overflow:hidden;
+  user-select:none;
+}
+.seal::after{
+  content:"";
+  position:absolute; inset:0;
+  background-image:var(--noise);
+  background-size:120px 120px;
+  mix-blend-mode:multiply;
+  opacity:.45;
+  pointer-events:none;
+}
+.seal span{position:relative;z-index:1;display:block;}
+.brand-seal{width:46px;height:46px;font-size:17px;transform:rotate(-1.5deg);}
+.quote-seal{width:38px;height:38px;font-size:14px;transform:rotate(3deg);}
+
+/* =========================================================
+   3. 主体：左年表 + 右地图
+   ========================================================= */
+.workspace{
+  flex:1 1 auto;
+  min-height:0;
+  display:grid;
+  grid-template-columns:292px minmax(0, 1fr);
+  gap:20px;
+  padding-top:12px;
+}
+
+/* ---------- 3.1 年表 ---------- */
+.timeline-panel{
+  position:relative;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border:1px solid var(--line-strong);
+  border-radius:2px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0) 24%),
+    var(--noise),
+    var(--paper-deep);
+  background-size:auto, 220px 220px, auto;
+  box-shadow:
+    0 18px 36px -28px rgba(43,38,32,.55),
+    inset 0 0 0 4px rgba(247,243,233,.55),
+    inset 0 0 0 5px rgba(90,72,48,.08);
+}
+.timeline-panel::before{
+  content:"";
+  position:absolute; left:0; top:0; bottom:0; width:5px;
+  background:linear-gradient(180deg, #497978, var(--stone) 45%, #2F5251);
+  opacity:.82;
+  z-index:1;
+}
+.panel-head{
+  flex:0 0 auto;
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:10px;
+  padding:16px 16px 11px 20px;
+  border-bottom:1px solid var(--line);
+}
+.panel-eyebrow{display:block;font-size:10px;letter-spacing:.32em;color:var(--stone);margin-bottom:3px;}
+.panel-head h2{font-family:var(--font-title);font-size:23px;font-weight:600;line-height:1.15;letter-spacing:.12em;color:var(--ink);}
+.panel-count{
+  font-size:10.5px;
+  letter-spacing:.16em;
+  color:var(--ink-mute);
+  padding-bottom:3px;
+  white-space:nowrap;
+}
+.timeline-wrap{position:relative;flex:1 1 auto;min-height:0;}
+.timeline-wrap::before{
+  content:"";
+  position:absolute;
+  left:78px; top:10px; bottom:16px;
+  width:1px;
+  background:repeating-linear-gradient(180deg, rgba(90,72,48,.34) 0 4px, rgba(90,72,48,0) 4px 8px);
+  z-index:0;
+  pointer-events:none;
+}
+.timeline{
+  position:relative;
+  height:100%;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:4px 5px 8px 0;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(169,137,79,.5) transparent;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image:linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+.timeline::-webkit-scrollbar{width:5px;}
+.timeline::-webkit-scrollbar-track{background:transparent;}
+.timeline::-webkit-scrollbar-thumb{background:rgba(169,137,79,.45);border-radius:4px;}
+.stop{
+  position:relative;
+  display:grid;
+  grid-template-columns:52px 16px minmax(0, 1fr);
+  column-gap:8px;
+  align-items:start;
+  width:100%;
+  min-height:57px;
+  padding:8px 12px 8px 10px;
+  border:0;
+  border-left:3px solid transparent;
+  background:transparent;
+  text-align:left;
+  cursor:pointer;
+  transition:background .22s ease, border-color .22s ease;
+}
+.stop:hover{background:rgba(255,255,255,.45);}
+.stop:focus-visible{outline:2px solid var(--cinnabar);outline-offset:-2px;}
+.stop-year{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;padding-top:2px;}
+.stop-year b{font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--ink);font-variant-numeric:tabular-nums;}
+.stop-year i{font-style:normal;font-size:10px;color:var(--ink-mute);margin-top:2px;white-space:nowrap;letter-spacing:.02em;}
+.stop-dot{
+  position:relative;z-index:1;
+  width:9px;height:9px;
+  margin:6px auto 0;
+  border-radius:50%;
+  border:1.5px solid rgba(178,58,46,.55);
+  background:var(--paper);
+  transition:all .25s ease;
+}
+.stop-body{min-width:0;display:flex;flex-direction:column;gap:1px;}
+.stop-place{
+  font-family:var(--font-title);
+  font-size:18px;
+  font-weight:600;
+  line-height:1.25;
+  letter-spacing:.08em;
+  color:var(--ink);
+  transition:color .22s ease;
+}
+.stop-deed{
+  font-size:11px;
+  line-height:1.5;
+  color:var(--ink-soft);
+  letter-spacing:.02em;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.stop.is-past .stop-dot{border-color:var(--cinnabar);background:rgba(178,58,46,.55);}
+.stop.is-active{
+  border-left-color:var(--cinnabar);
+  background:linear-gradient(90deg, rgba(178,58,46,.12), rgba(178,58,46,.03) 66%, rgba(178,58,46,0));
+}
+.stop.is-active .stop-dot{
+  width:13px;height:13px;margin-top:4px;
+  border-color:var(--cinnabar);
+  background:var(--cinnabar);
+  box-shadow:0 0 0 4px rgba(178,58,46,.16);
+}
+.stop.is-active .stop-place,
+.stop.is-active .stop-year b{color:var(--cinnabar-deep);}
+.panel-foot{
+  flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  height:32px;
+  border-top:1px solid var(--line);
+  font-family:var(--font-title);
+  font-size:11.5px;
+  letter-spacing:.22em;
+  color:var(--ink-mute);
+  background:rgba(255,255,255,.16);
+}
+.panel-foot::before,.panel-foot::after{content:"";width:24px;height:1px;background:var(--line-strong);}
+
+/* ---------- 3.2 地图卷框 ---------- */
+.map-panel{position:relative;min-height:0;min-width:0;}
+.map-frame{
+  position:absolute; inset:0;
+  padding:9px 13px;
+  border:1px solid var(--line-strong);
+  border-radius:2px;
+  background:linear-gradient(180deg, #F0E8D9, #F5EFE3);
+  box-shadow:
+    0 22px 44px -30px rgba(43,38,32,.62),
+    inset 0 0 0 4px rgba(247,243,233,.55),
+    inset 0 0 0 5px rgba(90,72,48,.07);
+}
+/* 卷轴木轴 */
+.rod{
+  position:absolute;
+  top:-9px; bottom:-9px;
+  width:11px;
+  border-radius:5px;
+  background:linear-gradient(90deg, #2A1B12 0%, #5E4130 24%, #8A6244 49%, #5A3C28 72%, #24160E 100%);
+  box-shadow:0 3px 7px rgba(28,18,10,.42), inset 0 0 0 1px rgba(255,235,200,.12);
+  z-index:5;
+  pointer-events:none;
+}
+.rod::before,.rod::after{
+  content:"";
+  position:absolute; left:50%; transform:translateX(-50%);
+  width:15px; height:7px; border-radius:4px;
+  background:linear-gradient(90deg, #1F130C, #5A3D29 50%, #1F130C);
+  box-shadow:0 1px 2px rgba(0,0,0,.35);
+}
+.rod::before{top:-4px;}
+.rod::after{bottom:-4px;}
+.rod-l{left:-6px;}
+.rod-r{right:-6px;}
+
+/* 地图舞台：自建层叠上下文，SDK 内部层级不会压住自绘层 */
+.map-stage{
+  position:relative;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  z-index:0;
+  isolation:isolate;
+  background:#E8E0CF;
+  border:1px solid rgba(60,45,30,.36);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);
+}
+#map{
+  position:absolute; inset:0;
+  z-index:0;
+  background:#E8E0CF;
+  /* 低饱和、微暖，让腾讯矢量底图退到古画底色里 */
+  filter:saturate(.56) sepia(.16) contrast(.9) brightness(1.04);
+}
+.map-paper-veil{
+  position:absolute; inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:
+    radial-gradient(120% 92% at 50% 42%, rgba(247,243,233,.12) 0%, rgba(219,201,170,.34) 100%),
+    linear-gradient(rgba(247,243,233,.22), rgba(247,243,233,.22)),
+    var(--noise);
+  background-size:auto, auto, 220px 220px;
+  box-shadow:inset 0 0 96px rgba(76,54,32,.26);
+}
+
+/* 行迹 SVG 层 */
+.route-svg{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  z-index:2;
+  overflow:hidden;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .55s ease;
+}
+.map-stage.is-ready .route-svg{opacity:1;}
+#routeHalo{fill:none;stroke:rgba(251,247,236,.96);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;}
+#routeShadow{fill:none;stroke:rgba(43,38,32,.16);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;transform:translateY(1.6px);}
+#routeMain{fill:none;stroke:#B23A2E;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:.9;}
+#routeDash{
+  fill:none;stroke:#D2AD67;stroke-width:1.35;
+  stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:2 12;
+  animation:dashFlow 1.7s linear infinite;
+}
+@keyframes dashFlow{to{stroke-dashoffset:-28;}}
+.map-stage.is-paused #routeDash{animation-play-state:paused;}
+
+/* 标记层 */
+.marker-layer{
+  position:absolute; inset:0;
+  z-index:3;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .55s ease;
+}
+.map-stage.is-ready .marker-layer{opacity:1;}
+.marker{
+  position:absolute; left:0; top:0;
+  width:34px; height:44px;
+  overflow:visible;
+  margin-left:-17px; margin-top:-44px;
+  padding:0; border:0;
+  background:transparent;
+  cursor:pointer;
+  pointer-events:auto;
+  z-index:5;
+  will-change:transform;
+  transition:opacity .3s ease;
+}
+.marker:focus-visible{outline:none;}
+.marker-seal{
+  position:absolute; left:0; top:0;
+  width:34px; height:34px;
+  display:grid; place-items:center;
+  border-radius:50%;
+  color:#FBF3E3;
+  background:radial-gradient(circle at 34% 28%, #CB5D4D 0%, #B23A2E 50%, #88251C 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255,238,212,.56),
+    inset 0 0 0 3.5px rgba(120,30,22,.26),
+    0 3px 8px rgba(60,22,16,.36);
+  transition:transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s ease, box-shadow .25s ease;
+  transform-origin:50% 50%;
+}
+.marker-seal svg{
+  position:absolute; inset:-4px;
+  width:42px; height:42px;
+  overflow:visible;
+  pointer-events:none;
+}
+.marker-ch{
+  position:relative; z-index:1;
+  font-family:var(--font-title);
+  font-size:15px; font-weight:600; line-height:1;
+  transform:translateY(-1px);
+  text-shadow:0 1px 0 rgba(70,20,15,.42);
+}
+.marker-stem{
+  position:absolute; left:0; top:0;
+  width:34px; height:44px;
+  overflow:visible;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .3s ease;
+}
+.marker-stem line{stroke:rgba(178,58,46,.62);stroke-width:1;stroke-dasharray:2.6 2.4;stroke-linecap:round;}
+.marker-stem circle{fill:#B23A2E;stroke:#FBF7EC;stroke-width:1;}
+.map-stage.is-overview .marker-stem{opacity:1;}
+.marker-tail{
+  position:absolute; left:50%; top:32px;
+  width:0; height:0;
+  transform:translateX(-50%);
+  border-left:4px solid transparent;
+  border-right:4px solid transparent;
+  border-top:12px solid #9A2E23;
+  filter:drop-shadow(0 2px 1px rgba(40,20,10,.24));
+  transition:opacity .25s ease;
+}
+.marker-label{
+  position:absolute; left:38px; top:2px;
+  display:flex; align-items:baseline; gap:5px;
+  padding:2px 8px 1px;
+  background:rgba(251,247,236,.94);
+  border:1px solid rgba(120,94,60,.32);
+  border-radius:1px;
+  white-space:nowrap;
+  font-family:var(--font-title);
+  font-size:13px; line-height:1.5;
+  color:var(--ink);
+  box-shadow:0 3px 8px -5px rgba(43,38,32,.5);
+  opacity:0; transform:translateX(-4px);
+  transition:opacity .2s ease, transform .2s ease, background .2s ease, border-color .2s ease;
+  pointer-events:none;
+}
+.marker-label b{font-weight:600;letter-spacing:.06em;}
+.marker-label i{font-style:normal;font-family:var(--font-body);font-size:9.5px;color:var(--ink-mute);letter-spacing:.03em;}
+.marker:hover{z-index:16;}
+.marker:hover .marker-seal{transform:translateY(-2px) scale(1.1);}
+.marker:hover .marker-label,
+.marker:focus-visible .marker-label,
+.marker.is-selected .marker-label{opacity:1;transform:none;}
+.marker:focus-visible .marker-seal{box-shadow:inset 0 0 0 1.5px rgba(255,238,212,.6), 0 0 0 3px rgba(63,107,106,.6), 0 3px 8px rgba(60,22,16,.36);}
+.marker.is-selected{z-index:18;}
+.marker.is-selected .marker-seal{
+  transform:scale(1.12);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255,238,212,.68),
+    inset 0 0 0 3.5px rgba(120,30,22,.26),
+    0 0 0 5px rgba(178,58,46,.16),
+    0 0 0 10px rgba(178,58,46,.07),
+    0 4px 12px rgba(60,22,16,.4);
+}
+.marker.is-selected .marker-label{
+  background:#FBF5E8;
+  border-color:rgba(178,58,46,.46);
+  color:var(--cinnabar-deep);
+}
+.marker.is-selected::after{
+  content:"";
+  position:absolute; left:17px; top:17px;
+  width:36px; height:36px;
+  margin:-18px 0 0 -18px;
+  border-radius:50%;
+  border:1px solid rgba(178,58,46,.55);
+  animation:pulseRing 2.2s ease-out infinite;
+  pointer-events:none;
+}
+@keyframes pulseRing{
+  0%{transform:scale(.82);opacity:.75;}
+  75%{transform:scale(1.9);opacity:0;}
+  100%{transform:scale(1.9);opacity:0;}
+}
+.map-stage:not(.is-overview) .marker-label{opacity:1;transform:none;}
+
+/* 全景时标记收小，避免东部诸站相互遮压；缩放后恢复朱印 */
+.map-stage.is-overview .marker-seal{transform:scale(.64);transform-origin:50% 100%;}
+.map-stage.is-overview .marker-tail{opacity:.92;}
+.map-stage.is-overview .marker:hover .marker-seal{transform:scale(.82) translateY(-2px);}
+.map-stage.is-overview #routeHalo{stroke-width:6.5;}
+.map-stage.is-overview #routeShadow{stroke-width:4;}
+.map-stage.is-overview #routeMain{stroke-width:2.35;}
+.map-stage.is-overview .marker-label{opacity:0 !important;transform:translateX(-4px) !important;}
+.map-stage.is-overview .marker:hover .marker-label,
+.map-stage.is-overview .marker:focus-visible .marker-label{opacity:1 !important;transform:none !important;}
+.map-stage.is-overview .marker.is-at-walker:hover .marker-label,
+.map-stage.is-overview .marker.is-at-walker:focus-visible .marker-label{opacity:0 !important;}
+
+/* 小人经过/驻留的站，隐藏印面，由小人本身充当视觉焦点 */
+.marker.is-at-walker{cursor:pointer;}
+.marker.is-at-walker .marker-seal,
+.marker.is-at-walker .marker-label{opacity:0;transform:scale(.55);}
+.marker.is-at-walker::after{display:none;}
+
+/* ---------- 3.3 Q 版东坡小人 ---------- */
+.walker{
+  position:absolute; left:0; top:0;
+  width:0; height:0;
+  z-index:6;
+  pointer-events:none;
+  will-change:transform;
+  opacity:0;
+  transition:opacity .55s ease;
+}
+.map-stage.is-ready .walker{opacity:1;}
+.walker-inner{
+  position:absolute; left:-29px; top:-75px;
+  width:58px; height:78px;
+  transform-origin:50% 93%;
+  will-change:transform;
+}
+.walker-inner svg{
+  display:block; width:100%; height:100%;
+  overflow:visible;
+  filter:drop-shadow(0 3px 3px rgba(35,25,15,.26));
+}
+.walker-tag{
+  position:absolute; left:50%; top:-99px;
+  transform:translateX(-50%);
+  padding:2px 9px 1px;
+  background:#FBF5E6;
+  border:1px solid rgba(178,58,46,.5);
+  color:var(--cinnabar-deep);
+  font-family:var(--font-title);
+  font-size:13px; line-height:1.5; letter-spacing:.08em;
+  white-space:nowrap;
+  box-shadow:0 3px 8px -5px rgba(43,38,32,.5);
+  opacity:0;
+  transition:opacity .25s ease;
+}
+.walker-tag::after{
+  content:"";
+  position:absolute; left:50%; bottom:-5px;
+  width:7px; height:7px;
+  background:#FBF5E6;
+  border-right:1px solid rgba(178,58,46,.5);
+  border-bottom:1px solid rgba(178,58,46,.5);
+  transform:translateX(-50%) rotate(45deg);
+}
+.walker.show-tag .walker-tag{opacity:1;}
+/* 全景时地名牌移到小人左侧，避开东侧密集的朱印 */
+.map-stage.is-overview .walker-tag{left:-12px;top:-94px;transform:translateX(-100%);}
+.map-stage.is-overview .walker-tag::after{left:auto;right:-4px;top:50%;bottom:auto;transform:translateY(-50%) rotate(-45deg);}
+.walker-head-hit{
+  position:absolute; left:-22px; top:-78px;
+  width:44px; height:34px;
+  border-radius:50%;
+  pointer-events:none;
+}
+.walker.show-tag .walker-head-hit{pointer-events:auto;cursor:pointer;}
+
+/* ---------- 3.4 加载提示 ---------- */
+.map-loading{
+  position:absolute; left:50%; top:50%;
+  transform:translate(-50%,-50%);
+  z-index:7;
+  display:flex; flex-direction:column; align-items:center; gap:9px;
+  color:var(--ink-soft);
+  font-family:var(--font-title);
+  font-size:16px; letter-spacing:.24em;
+  pointer-events:none;
+}
+.map-loading::after{
+  content:"";
+  width:58px; height:1px;
+  background:linear-gradient(90deg, transparent, var(--gold), transparent);
+  animation:loadingPulse 1.5s ease-in-out infinite;
+}
+@keyframes loadingPulse{0%,100%{opacity:.25;transform:scaleX(.7);}50%{opacity:.9;transform:scaleX(1);}}
+.map-stage.is-ready .map-loading,
+.map-stage.is-fallback .map-loading{display:none;}
+
+/* ---------- 3.5 兜底：不伪造底图 ---------- */
+.fallback{
+  position:absolute; inset:0;
+  z-index:9;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:40px 40px 86px;
+  background:
+    radial-gradient(80% 70% at 34% 45%, rgba(255,255,255,.58), rgba(247,243,233,0) 70%),
+    var(--noise),
+    #F3EDDF;
+  background-size:auto, 220px 220px, auto;
+}
+.map-stage.is-fallback .fallback{display:flex;}
+.map-stage.is-fallback > :not(.fallback){visibility:hidden;}
+.map-frame.card-open .fallback{justify-content:flex-start;padding:40px 40px 80px 9%;}
+.fb-inner{width:min(460px, 62%);min-width:330px;text-align:center;}
+.fb-kicker{font-size:10.5px;letter-spacing:.34em;color:var(--stone);margin-bottom:8px;}
+.fb-title{
+  font-family:var(--font-title);
+  font-size:42px; font-weight:600; line-height:1.25;
+  letter-spacing:.18em;
+  color:var(--ink);
+  margin-bottom:10px;
+}
+.fb-divider{width:120px;height:1px;margin:0 auto 14px;background:linear-gradient(90deg, transparent, var(--gold), transparent);position:relative;}
+.fb-divider::after{content:"";position:absolute;left:50%;top:-3px;width:7px;height:7px;margin-left:-3.5px;background:var(--gold);transform:rotate(45deg);opacity:.8;}
+.fb-sub{font-size:13px;line-height:1.9;color:var(--ink-soft);letter-spacing:.04em;}
+.fb-detail{font-size:11.5px;line-height:1.8;color:var(--ink-mute);margin-top:7px;letter-spacing:.03em;}
+.fb-btn{
+  margin-top:18px;
+  display:inline-flex; align-items:center; gap:6px;
+  height:36px; padding:0 20px;
+  border:1px solid var(--cinnabar);
+  border-radius:2px;
+  background:var(--cinnabar);
+  color:#FBF4E6;
+  font-family:var(--font-body);
+  font-size:13px; letter-spacing:.12em;
+  cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18), 0 3px 8px -4px rgba(120,35,25,.5);
+  transition:background .2s ease;
+}
+.fb-btn:hover{background:var(--cinnabar-deep);}
+.fb-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.fb-note{margin-top:20px;font-family:var(--font-title);font-size:11.5px;letter-spacing:.28em;color:var(--ink-mute);}
+
+/* ---------- 3.6 地点诗笺浮层 ---------- */
+.card{
+  position:absolute;
+  top:26px; right:24px;
+  width:368px;
+  max-height:calc(100% - 126px);
+  z-index:20;
+  padding:19px 21px 15px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  border:1px solid rgba(120,94,60,.46);
+  border-top:3px solid var(--cinnabar);
+  border-radius:2px;
+  background:
+    linear-gradient(150deg, rgba(255,255,255,.55), rgba(255,255,255,0) 36%),
+    var(--noise),
+    var(--paper-warm);
+  background-size:auto, 220px 220px, auto;
+  box-shadow:
+    0 24px 48px -26px rgba(43,38,32,.72),
+    0 4px 10px rgba(43,38,32,.12),
+    inset 0 0 0 3px rgba(255,255,255,.36),
+    inset 0 0 0 4px rgba(120,94,60,.12);
+  scrollbar-width:thin;
+  scrollbar-color:rgba(169,137,79,.5) transparent;
+  opacity:0; visibility:hidden;
+  transform:translate3d(18px, 0, 0);
+  transition:opacity .34s ease, transform .46s cubic-bezier(.2,.8,.2,1), visibility .34s;
+  pointer-events:none;
+}
+.card.is-open{opacity:1;visibility:visible;transform:none;pointer-events:auto;}
+.card::-webkit-scrollbar{width:5px;}
+.card::-webkit-scrollbar-track{background:transparent;}
+.card::-webkit-scrollbar-thumb{background:rgba(169,137,79,.45);border-radius:4px;}
+.card-close{
+  position:absolute; top:9px; right:9px;
+  width:28px; height:28px;
+  display:grid; place-items:center;
+  border:0; border-radius:50%;
+  background:transparent;
+  color:var(--ink-mute);
+  cursor:pointer;
+  z-index:3;
+  transition:background .18s ease, color .18s ease;
+}
+.card-close:hover{background:rgba(178,58,46,.09);color:var(--cinnabar);}
+.card-close svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;}
+.card-kicker{
+  font-size:11.5px; letter-spacing:.2em; color:var(--stone);
+  margin-bottom:5px;
+  padding-right:26px;
+}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-right:22px;}
+.card-head-main{min-width:0;}
+.card-place{
+  font-family:var(--font-title);
+  font-size:40px; font-weight:600;
+  line-height:1.05; letter-spacing:.09em;
+  color:var(--ink);
+}
+.card-modern{
+  margin-top:6px;
+  font-size:11.5px; line-height:1.55; letter-spacing:.06em;
+  color:var(--ink-soft);
+}
+.card-year{
+  flex:0 0 auto;
+  padding-top:15px;
+  font-size:43px; font-weight:600; line-height:1;
+  letter-spacing:.01em;
+  color:var(--cinnabar);
+  font-variant-numeric:tabular-nums;
+}
+.card-year::after{
+  content:"";
+  display:block;
+  width:100%; height:2px;
+  margin-top:5px;
+  background:linear-gradient(90deg, rgba(178,58,46,.55), rgba(178,58,46,0));
+}
+.card-rule{
+  position:relative;
+  height:1px;
+  margin:12px 0 13px;
+  background:linear-gradient(90deg, var(--line-strong), rgba(90,72,48,.06) 80%);
+}
+.card-rule::after{
+  content:"";
+  position:absolute; left:0; top:-3px;
+  width:7px; height:7px;
+  background:var(--gold);
+  transform:rotate(45deg);
+  opacity:.78;
+}
+.deed{display:flex;gap:11px;align-items:flex-start;margin-bottom:14px;}
+.sec-mark{
+  flex:0 0 auto;
+  writing-mode:vertical-rl;
+  font-family:var(--font-title);
+  font-size:11.5px; line-height:1.15; letter-spacing:.1em;
+  color:#FBF3E4;
+  background:var(--cinnabar);
+  padding:4px 3px;
+  border-radius:1px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.24);
+}
+.deed p{
+  font-size:13.8px;
+  line-height:1.82;
+  letter-spacing:.025em;
+  color:var(--ink);
+  text-align:justify;
+}
+.quote-block{
+  position:relative;
+  padding:15px 14px 13px 14px;
+  background:
+    linear-gradient(135deg, rgba(169,137,79,.10), rgba(255,255,255,.25) 55%, rgba(63,107,106,.07));
+  border:1px solid rgba(120,94,60,.26);
+  box-shadow:inset 0 0 0 3px rgba(251,247,236,.55), inset 0 0 0 4px rgba(120,94,60,.07);
+}
+.quote-block::before,.quote-block::after{
+  content:"";
+  position:absolute;
+  width:11px; height:11px;
+  border-color:var(--gold); border-style:solid;
+  opacity:.7;
+  pointer-events:none;
+}
+.quote-block::before{left:5px;top:5px;border-width:1px 0 0 1px;}
+.quote-block::after{right:5px;bottom:5px;border-width:0 1px 1px 0;}
+.quote-label{
+  position:absolute; left:12px; top:13px;
+  writing-mode:vertical-rl;
+  font-family:var(--font-title);
+  font-size:11px; line-height:1; letter-spacing:.26em;
+  color:var(--ink-mute);
+}
+.quote-stage{
+  display:flex;
+  justify-content:flex-end;
+  align-items:flex-start;
+  gap:15px;
+  padding-left:20px;
+  min-height:190px;
+}
+.quote-text{
+  writing-mode:vertical-rl;
+  text-orientation:mixed;
+  flex:0 0 auto;
+  width:calc(var(--cols, 2) * 1.5em);
+  height:188px;
+  margin:0;
+  font-family:var(--font-title);
+  font-size:28px; font-weight:600; line-height:1.5;
+  letter-spacing:.04em;
+  color:#231F1A;
+  text-shadow:0 1px 0 rgba(255,255,255,.45);
+  white-space:normal;
+}
+.quote-meta{
+  flex:0 0 auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:188px;
+  padding:2px 0 2px;
+  max-width:86px;
+}
+.quote-source{
+  writing-mode:vertical-rl;
+  font-size:11.5px;
+  line-height:1.55;
+  letter-spacing:.06em;
+  color:var(--ink-soft);
+  max-height:132px;
+  width:auto;
+}
+.card-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:10px;
+  font-size:10px;
+  letter-spacing:.08em;
+  color:var(--ink-mute);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+
+/* ---------- 3.7 图例与缩放 ---------- */
+.zoom-box{
+  position:absolute; left:26px; top:25px;
+  z-index:15;
+  display:flex; flex-direction:column;
+  background:rgba(251,247,236,.92);
+  border:1px solid rgba(120,94,60,.36);
+  border-radius:2px;
+  box-shadow:0 7px 16px -9px rgba(43,38,32,.55), inset 0 0 0 2px rgba(255,255,255,.35);
+  overflow:hidden;
+}
+.zoom-btn{
+  width:34px; height:34px;
+  display:grid; place-items:center;
+  border:0; background:transparent;
+  color:var(--ink);
+  cursor:pointer;
+  transition:background .18s ease, color .18s ease;
+}
+.zoom-btn + .zoom-btn{border-top:1px solid var(--line);}
+.zoom-btn:hover:not(:disabled){background:rgba(178,58,46,.09);color:var(--cinnabar);}
+.zoom-btn:disabled{opacity:.34;cursor:not-allowed;}
+.zoom-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;}
+.legend{
+  position:absolute; left:26px; top:106px;
+  z-index:15;
+  display:flex; flex-direction:column; gap:6px;
+  padding:9px 11px 8px;
+  background:rgba(251,247,236,.9);
+  border:1px solid rgba(120,94,60,.3);
+  border-radius:2px;
+  font-size:10.5px; letter-spacing:.08em;
+  color:var(--ink-soft);
+  pointer-events:none;
+  box-shadow:0 7px 16px -11px rgba(43,38,32,.45);
+}
+.legend-row{display:flex;align-items:center;gap:8px;white-space:nowrap;}
+.legend-line{position:relative;width:27px;height:0;border-top:2px solid var(--cinnabar);margin:0 2px;}
+.legend-line::after{
+  content:"";
+  position:absolute; right:-1px; top:-4px;
+  border-left:6px solid var(--gold);
+  border-top:3px solid transparent;
+  border-bottom:3px solid transparent;
+}
+.legend-seal{width:11px;height:11px;border-radius:50%;background:var(--cinnabar);margin:0 10px;box-shadow:0 0 0 2px rgba(178,58,46,.18);}
+.map-frame.has-fallback .zoom-box,
+.map-frame.has-fallback .legend{display:none;}
+
+/* ---------- 3.8 底部漫游控制条 ---------- */
+.controls{
+  position:absolute;
+  left:50%; bottom:18px;
+  transform:translateX(-50%);
+  z-index:30;
+  display:flex; align-items:center; gap:13px;
+  max-width:calc(100% - 36px);
+  padding:8px 13px 8px 15px;
+  white-space:nowrap;
+  border:1px solid rgba(120,94,60,.44);
+  border-radius:3px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0) 60%),
+    var(--noise),
+    #FBF7EC;
+  background-size:auto, 220px 220px, auto;
+  box-shadow:
+    0 16px 32px -16px rgba(43,38,32,.58),
+    0 2px 5px rgba(43,38,32,.08),
+    inset 0 0 0 3px rgba(255,255,255,.38),
+    inset 0 0 0 4px rgba(120,94,60,.11);
+}
+.ctrl-status{
+  display:flex; flex-direction:column; gap:1px;
+  min-width:116px; max-width:156px;
+  padding-right:13px;
+  border-right:1px solid var(--line);
+}
+.ctrl-step{
+  font-family:var(--font-title);
+  font-size:15px; font-weight:600; line-height:1.25;
+  letter-spacing:.1em;
+  color:var(--ink);
+  white-space:nowrap;
+}
+.ctrl-sub{
+  font-size:10.5px; line-height:1.45;
+  letter-spacing:.06em;
+  color:var(--ink-mute);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ctrl-buttons{display:flex;align-items:center;gap:4px;}
+.ctrl-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  height:34px;
+  padding:0 9px;
+  border:1px solid transparent;
+  border-radius:2px;
+  background:transparent;
+  font-family:var(--font-body);
+  font-size:13px; letter-spacing:.04em;
+  color:var(--ink);
+  cursor:pointer;
+  transition:background .18s ease, color .18s ease, border-color .18s ease, transform .15s ease, opacity .18s ease;
+}
+.ctrl-btn svg{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.ctrl-btn:hover:not(:disabled){background:rgba(178,58,46,.08);color:var(--cinnabar-deep);}
+.ctrl-btn:active:not(:disabled){transform:translateY(1px);}
+.ctrl-btn:disabled{opacity:.36;cursor:not-allowed;}
+.ctrl-btn.primary{
+  padding:0 13px;
+  background:var(--cinnabar);
+  border-color:var(--cinnabar-deep);
+  color:#FBF4E6;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18), 0 3px 6px -3px rgba(120,35,25,.55);
+}
+.ctrl-btn.primary:hover:not(:disabled){background:var(--cinnabar-deep);color:#FFF8EC;}
+.ctrl-btn .ico-play{display:none;}
+.ctrl-btn.is-continue .ico-pause{display:none;}
+.ctrl-btn.is-continue .ico-play{display:block;}
+
+/* =========================================================
+   4. 适配：略矮或略窄的桌面仍保持舒展
+   ========================================================= */
+@media (max-height: 720px){
+  .app{padding-top:9px;padding-bottom:9px;}
+  .masthead{height:60px;padding-bottom:7px;}
+  .brand-title h1{font-size:32px;}
+  .brand-sub{margin-top:4px;font-size:10.5px;}
+  .workspace{padding-top:10px;}
+  .panel-head{padding-top:12px;padding-bottom:8px;}
+  .stop{min-height:53px;padding-top:6px;padding-bottom:6px;}
+  .card{top:20px;max-height:calc(100% - 112px);padding-top:16px;}
+  .quote-stage{min-height:176px;}
+  .quote-text{height:174px;font-size:26px;}
+  .quote-meta{min-height:174px;}
+  .quote-source{max-height:120px;}
+  .controls{bottom:14px;}
+  .legend{top:101px;padding:7px 10px 6px;gap:4px;}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ============ 报头 ============ -->
+  <header class="masthead">
+    <div class="brand">
+      <div class="seal brand-seal" aria-label="东坡朱印"><span>东</span><span>坡</span></div>
+      <div class="brand-title">
+        <h1>东坡行迹</h1>
+        <p class="brand-sub">一蓑烟雨 · 十二程山水 · 北宋行旅长卷</p>
+      </div>
+    </div>
+    <div class="head-meta">
+      <div class="head-quote">问汝平生功业<br>黄州惠州儋州</div>
+      <span class="head-rule" aria-hidden="true"></span>
+      <div class="head-years">
+        <b>1037 — 1101</b>
+        <span>六十六年 · 十二驻迹</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ 左年表 + 右地图 ============ -->
+  <main class="workspace">
+
+    <!-- 左：生平年表 -->
+    <aside class="timeline-panel" aria-label="东坡生平年表">
+      <div class="panel-head">
+        <div>
+          <span class="panel-eyebrow">东坡年表</span>
+          <h2>生平履迹</h2>
+        </div>
+        <span class="panel-count">十二站 · 六十六年</span>
+      </div>
+      <div class="timeline-wrap">
+        <ol class="timeline" id="timeline" aria-label="十二程站点列表"></ol>
+      </div>
+      <div class="panel-foot">此心安处是吾乡</div>
+    </aside>
+
+    <!-- 右：地图与浮层 -->
+    <section class="map-panel" aria-label="东坡行迹地图">
+      <div class="map-frame" id="mapFrame">
+        <span class="rod rod-l" aria-hidden="true"></span>
+        <span class="rod rod-r" aria-hidden="true"></span>
+
+        <div class="map-stage is-overview" id="mapStage">
+          <!-- 腾讯地图底图容器：必须有明确宽高 -->
+          <div id="map" aria-label="腾讯地图底图"></div>
+          <!-- 宣纸色叠加层：pointer-events:none，不挡交互 -->
+          <div class="map-paper-veil" aria-hidden="true"></div>
+
+          <!-- 行迹连线：位于地图容器之外的同级 SVG，随投影实时重绘 -->
+          <svg class="route-svg" id="routeSvg" aria-hidden="true">
+            <path id="routeHalo" d=""></path>
+            <path id="routeShadow" d=""></path>
+            <path id="routeMain" d=""></path>
+            <path id="routeDash" d=""></path>
+            <g id="routeArrows"></g>
+          </svg>
+
+          <!-- 自定义朱砂标记层 -->
+          <div class="marker-layer" id="markerLayer"></div>
+
+          <!-- Q 版东坡小人（东坡巾、长须、宽袍、持卷） -->
+          <div class="walker" id="walker" aria-hidden="true">
+            <span class="walker-head-hit" aria-hidden="true"></span>
+          <span class="walker-tag" id="walkerTag">眉山 · 1037</span>
+            <div class="walker-inner" id="walkerInner">
+              <svg viewBox="0 0 96 128" role="img" aria-label="持卷而行的苏东坡">
+                <g stroke-linecap="round" stroke-linejoin="round">
+                  <!-- 脚下淡墨 -->
+                  <ellipse cx="49" cy="121" rx="23" ry="5" fill="#2B2620" opacity="0.16"></ellipse>
+                  <!-- 东坡巾垂带 -->
+                  <path d="M33 30 C25 38 23 50 20 63 L27 65 C29 52 32 41 39 34 Z" fill="#2E2824" stroke="#2B2620" stroke-width="2"></path>
+                  <path d="M63 30 C71 38 73 50 76 63 L69 65 C67 52 64 41 57 34 Z" fill="#2E2824" stroke="#2B2620" stroke-width="2"></path>
+                  <!-- 鞋履 -->
+                  <path d="M32 117 C32 113 40 113 43 116 L44 121 L31 121 Z" fill="#2B2620"></path>
+                  <path d="M64 117 C64 113 56 113 53 116 L52 121 L65 121 Z" fill="#2B2620"></path>
+                  <!-- 宽袍 -->
+                  <path d="M33 64 C28 80 21 99 15 111 C19 117 25 119 32 118 L36 108 L60 108 L64 118 C71 119 77 117 81 111 C75 99 68 80 63 64 Z" fill="#E9E1D1" stroke="#2B2620" stroke-width="2.2"></path>
+                  <path d="M15 111 C20 116 26 118 32 117 L34 109 L62 109 L64 117 C70 118 76 116 81 111 C77 106 72 103 67 104 L62 112 L34 112 L29 104 C24 103 19 106 15 111 Z" fill="#D3C5AD" opacity="0.75"></path>
+                  <!-- 交领与石青缘边 -->
+                  <path d="M37 61 L48 79 L55 64 L60 66 L50 87 L33 64 Z" fill="#3F6B6A" stroke="#2B2620" stroke-width="1.7"></path>
+                  <path d="M41 61 L48 70 L55 61" fill="none" stroke="#FBF7EC" stroke-width="3.6"></path>
+                  <path d="M41 61 L48 70 L55 61" fill="none" stroke="#2B2620" stroke-width="1.3"></path>
+                  <!-- 广袖 -->
+                  <path d="M35 65 C26 71 20 85 20 97 C26 103 35 101 43 96 L47 84 Z" fill="#F1EADD" stroke="#2B2620" stroke-width="2.1"></path>
+                  <path d="M61 65 C70 71 76 85 76 97 C70 103 61 101 53 96 L49 84 Z" fill="#F1EADD" stroke="#2B2620" stroke-width="2.1"></path>
+                  <!-- 手持书卷 -->
+                  <g transform="rotate(-4 48 91)">
+                    <rect x="33" y="87" width="31" height="8" rx="2.2" fill="#F4E5C2" stroke="#2B2620" stroke-width="1.8"></rect>
+                    <rect x="30" y="85" width="4.2" height="12" rx="1.8" fill="#7B4B2B" stroke="#2B2620" stroke-width="1.4"></rect>
+                    <rect x="62.8" y="85" width="4.2" height="12" rx="1.8" fill="#7B4B2B" stroke="#2B2620" stroke-width="1.4"></rect>
+                    <rect x="46.2" y="86.4" width="4" height="9.2" fill="#B23A2E" opacity="0.9"></rect>
+                  </g>
+                  <!-- 双手 -->
+                  <ellipse cx="37" cy="93" rx="4.2" ry="3.4" fill="#F3D8BE" stroke="#2B2620" stroke-width="1.6"></ellipse>
+                  <ellipse cx="60" cy="92" rx="4.2" ry="3.4" fill="#F3D8BE" stroke="#2B2620" stroke-width="1.6"></ellipse>
+                  <!-- 双耳 -->
+                  <ellipse cx="30.5" cy="44" rx="3.3" ry="5.2" fill="#F3D8BE" stroke="#2B2620" stroke-width="1.8"></ellipse>
+                  <ellipse cx="65.5" cy="44" rx="3.3" ry="5.2" fill="#F3D8BE" stroke="#2B2620" stroke-width="1.8"></ellipse>
+                  <!-- 脸 -->
+                  <ellipse cx="48" cy="43" rx="17.5" ry="18" fill="#F3D8BE" stroke="#2B2620" stroke-width="2.2"></ellipse>
+                  <!-- 眉 -->
+                  <path d="M35 37 Q39 34.4 43.5 36.6" fill="none" stroke="#2B2620" stroke-width="2"></path>
+                  <path d="M52.5 36.6 Q57 34.4 61 37" fill="none" stroke="#2B2620" stroke-width="2"></path>
+                  <!-- 笑眼 -->
+                  <path d="M36 41.2 Q39.6 44.6 43.5 41.2" fill="none" stroke="#2B2620" stroke-width="2.1"></path>
+                  <path d="M52.5 41.2 Q56.4 44.6 60 41.2" fill="none" stroke="#2B2620" stroke-width="2.1"></path>
+                  <!-- 鼻与腮红 -->
+                  <path d="M48 43.5 Q46.8 47 48.3 48.2" fill="none" stroke="#2B2620" stroke-width="1.5"></path>
+                  <circle cx="37.5" cy="49" r="3" fill="#D97868" opacity="0.32"></circle>
+                  <circle cx="58.5" cy="49" r="3" fill="#D97868" opacity="0.32"></circle>
+                  <!-- 长须 -->
+                  <path d="M39 55 C37 64 40 76 48 87 C56 76 59 64 57 55 C54 59 51 60 48 60 C45 60 42 59 39 55 Z" fill="#3A332C" stroke="#2B2620" stroke-width="1.6"></path>
+                  <path d="M43 59 C42 67 44 76 47.5 82" fill="none" stroke="#6A5D50" stroke-width="1.2" opacity="0.8"></path>
+                  <path d="M53 59 C54 67 52 76 48.5 82" fill="none" stroke="#6A5D50" stroke-width="1.2" opacity="0.8"></path>
+                  <!-- 八字须与口 -->
+                  <path d="M48 50.5 Q42 49 38.5 53.2" fill="none" stroke="#2B2620" stroke-width="2.1"></path>
+                  <path d="M48 50.5 Q54 49 57.5 53.2" fill="none" stroke="#2B2620" stroke-width="2.1"></path>
+                  <path d="M45.2 54.2 Q48 56.2 50.8 54.2" fill="none" stroke="#7A3A2E" stroke-width="1.6"></path>
+                  <!-- 东坡巾 -->
+                  <path d="M31 32 L33 18 L39 9 L57 9 L63 18 L65 32 Z" fill="#2B2620" stroke="#2B2620" stroke-width="2.2"></path>
+                  <path d="M39 9 L41.5 4.5 L54.5 4.5 L57 9 Z" fill="#3A322C" stroke="#2B2620" stroke-width="1.8"></path>
+                  <path d="M33.5 18 H62.5" fill="none" stroke="#C4A15D" stroke-width="2"></path>
+                  <path d="M48 8 V30" fill="none" stroke="#4B4138" stroke-width="1.4"></path>
+                  <path d="M31.5 28.5 Q48 31.2 64.5 28.5" fill="none" stroke="#C4A15D" stroke-width="2"></path>
+                  <circle cx="48" cy="23" r="2.2" fill="#C4A15D"></circle>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 底图加载提示 -->
+          <div class="map-loading" id="mapLoading" aria-hidden="true">舆图缓缓展开</div>
+
+          <!-- 地图未就绪时的诚实兜底：不绘制替代底图 -->
+          <div class="fallback" id="fallback" role="status" aria-live="polite">
+            <div class="fb-inner">
+              <div class="fb-kicker">舆图未展</div>
+              <div class="fb-title">地图暂未展开</div>
+              <div class="fb-divider" aria-hidden="true"></div>
+              <p class="fb-sub">左侧年表与诗笺仍可查阅。<br>双击本目录「预览.bat」，即可经本地服务展开真实底图。</p>
+              <p class="fb-detail" id="fallbackDetail">未检测到本地地图代理，腾讯底图暂不可用。</p>
+              <button class="fb-btn" id="btnReload" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.1"></path><path d="M20 4v7h-7"></path></svg>
+                <span>重新载入</span>
+              </button>
+              <p class="fb-note">山川留白 · 不绘制替代底图</p>
+            </div>
+          </div>
+        </div><!-- /map-stage -->
+
+        <!-- 图例 -->
+        <div class="legend" aria-label="图例">
+          <div class="legend-row"><span class="legend-line"></span><span>朱砂行迹 · 金芒向前</span></div>
+          <div class="legend-row"><span class="legend-seal"></span><span>朱印驻迹 · 点击展笺</span></div>
+        </div>
+
+        <!-- 缩放按钮 -->
+        <div class="zoom-box" aria-label="地图缩放">
+          <button class="zoom-btn" id="btnZoomIn" type="button" aria-label="放大地图">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          </button>
+          <button class="zoom-btn" id="btnZoomOut" type="button" aria-label="缩小地图">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg>
+          </button>
+        </div>
+
+        <!-- 地点诗笺浮层（由 JS 渲染） -->
+        <aside class="card" id="card" role="region" aria-live="polite" aria-label="站点诗笺" aria-hidden="true"></aside>
+
+        <!-- 底部漫游控制条 -->
+        <div class="controls" id="controls" role="group" aria-label="漫游控制">
+          <div class="ctrl-status">
+            <span class="ctrl-step" id="ctrlStep">待启程</span>
+            <span class="ctrl-sub" id="ctrlSub">点选朱印或年表</span>
+          </div>
+          <div class="ctrl-buttons">
+            <button class="ctrl-btn primary" id="btnPlay" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z" fill="currentColor" stroke="none"></path></svg>
+              <span>开始漫游</span>
+            </button>
+            <button class="ctrl-btn" id="btnPause" type="button">
+              <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"></path></svg>
+              <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z" fill="currentColor" stroke="none"></path></svg>
+              <span id="pauseLabel">暂停</span>
+            </button>
+            <button class="ctrl-btn" id="btnReplay" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.3 6.1"></path><path d="M4 4v7h7"></path></svg>
+              <span>重播</span>
+            </button>
+            <button class="ctrl-btn" id="btnOverview" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path><circle cx="12" cy="12" r="2.2"></circle></svg>
+              <span>返回全景</span>
+            </button>
+          </div>
+        </div>
+
+      </div><!-- /map-frame -->
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* =========================================================
+   一、数据层：十二程行迹
+   ---------------------------------------------------------
+   按年代排列；坐标均为 GCJ-02（腾讯地图使用同一坐标系），
+   为各站代表性地标的近似值，仅用于人文行迹展示。
+   字段说明：
+     year   公元年份（数字）
+     era    年号（含月份/补充说明）
+     ancient 古地名
+     place  短地名（用于卡片、年表、标记）
+     modern 今地名与代表性地标
+     lat/lng GCJ-02 纬度 / 经度
+     ch     朱印单字
+     title  小标题（备用）
+     brief  年表极简事由
+     deed   卡片事迹（1–2 句，史实简练）
+     quote  名句（优先与当地直接相关的诗词；个别为当地名文）
+     source 篇名 / 出处
+   ========================================================= */
+var STATIONS = [
+  {
+    year: 1037,
+    era: "景祐三年",
+    ancient: "眉州 · 眉山县",
+    place: "眉山",
+    modern: "今四川眉山 · 三苏祠",
+    lat: 30.040704, lng: 103.830863,
+    ch: "眉",
+    title: "眉山读书",
+    brief: "生于眉山，读书三苏祠",
+    deed: "景祐三年十二月生于眉州眉山。母程氏亲授经史，与弟苏辙同窗共读，二十岁前未出蜀。",
+    quote: "门前万竿竹，堂上四库书。",
+    source: "《答任师中、家汉公》"
+  },
+  {
+    year: 1057,
+    era: "嘉祐二年",
+    ancient: "东京 · 汴京",
+    place: "汴京",
+    modern: "今河南开封 · 龙亭（北宋皇城故址）",
+    lat: 34.807412, lng: 114.349517,
+    ch: "汴",
+    title: "金榜题名",
+    brief: "与弟同登进士第",
+    deed: "与弟苏辙同登进士第，主考欧阳修赏其《刑赏忠厚之至论》。同年母程氏卒，兄弟归蜀守丧。",
+    quote: "人生到处知何似，应似飞鸿踏雪泥。",
+    source: "《和子由渑池怀旧》"
+  },
+  {
+    year: 1061,
+    era: "嘉祐六年",
+    ancient: "凤翔府",
+    place: "凤翔",
+    modern: "今陕西宝鸡凤翔 · 东湖",
+    lat: 34.516612, lng: 107.408406,
+    ch: "凤",
+    title: "初仕凤翔",
+    brief: "签书判官，疏浚东湖",
+    deed: "以制科三等出为凤翔府签书判官。修浚东湖，祷雨建喜雨亭，作《喜雨亭记》《凌虚台记》。",
+    quote: "使天而雨珠，寒者不得以为襦。",
+    source: "《喜雨亭记》"
+  },
+  {
+    year: 1071,
+    era: "熙宁四年",
+    ancient: "杭州 · 钱塘",
+    place: "杭州",
+    modern: "今浙江杭州 · 西湖",
+    lat: 30.245000, lng: 120.148000,
+    ch: "杭",
+    title: "通判杭州",
+    brief: "自请外任，泛舟西湖",
+    deed: "因与新法不合自请外任，通判杭州，泛舟西湖作《饮湖上初晴后雨》。十八年后再知杭州，疏浚西湖、筑苏堤。",
+    quote: "欲把西湖比西子，淡妆浓抹总相宜。",
+    source: "《饮湖上初晴后雨·其二》"
+  },
+  {
+    year: 1074,
+    era: "熙宁七年",
+    ancient: "密州",
+    place: "密州",
+    modern: "今山东诸城 · 超然台",
+    lat: 35.998708, lng: 119.410242,
+    ch: "密",
+    title: "知密州",
+    brief: "抗旱恤孤，中秋怀弟",
+    deed: "由杭州移知密州，连年蝗旱，捕蝗赈饥、收养弃婴。熙宁九年中秋登超然台，作《水调歌头》怀弟苏辙。",
+    quote: "但愿人长久，千里共婵娟。",
+    source: "《水调歌头·明月几时有》"
+  },
+  {
+    year: 1077,
+    era: "熙宁十年",
+    ancient: "徐州 · 彭城",
+    place: "徐州",
+    modern: "今江苏徐州 · 黄楼公园",
+    lat: 34.271569, lng: 117.187370,
+    ch: "徐",
+    title: "知徐州",
+    brief: "率民抗洪，筑黄楼",
+    deed: "知徐州。黄河决口，率军民筑堤抗洪七十余日，城赖以全；水退后建黄楼。作《浣溪沙》组词记谢雨。",
+    quote: "簌簌衣巾落枣花，村南村北响缫车。",
+    source: "《浣溪沙·徐门石潭谢雨道上作五首·其四》"
+  },
+  {
+    year: 1079,
+    era: "元丰二年",
+    ancient: "湖州 · 吴兴",
+    place: "湖州",
+    modern: "今浙江湖州 · 飞英塔一带（北宋州治）",
+    lat: 30.873015, lng: 120.106424,
+    ch: "湖",
+    title: "乌台诗案",
+    brief: "到任三月，系御史台狱",
+    deed: "知湖州。上《湖州谢上表》被指讪谤，七月被逮赴御史台狱，史称“乌台诗案”；系狱百余日，年底贬黄州。",
+    quote: "梦绕云山心似鹿，魂飞汤火命如鸡。",
+    source: "《予以事系御史台狱二首·其一》"
+  },
+  {
+    year: 1080,
+    era: "元丰三年",
+    ancient: "黄州 · 齐安",
+    place: "黄州",
+    modern: "今湖北黄冈 · 东坡赤壁",
+    lat: 30.448791, lng: 114.866632,
+    ch: "黄",
+    title: "东坡躬耕",
+    brief: "躬耕东坡，赤壁怀古",
+    deed: "贬黄州团练副使、本州安置，不得签书公事。躬耕城东坡地，自号东坡居士，筑雪堂；作前后《赤壁赋》《念奴娇·赤壁怀古》，书《寒食帖》。",
+    quote: "一蓑烟雨任平生。",
+    source: "《定风波·莫听穿林打叶声》"
+  },
+  {
+    year: 1085,
+    era: "元丰八年",
+    ancient: "登州",
+    place: "登州",
+    modern: "今山东蓬莱 · 蓬莱阁",
+    lat: 37.824642, lng: 120.754562,
+    ch: "登",
+    title: "五日知登州",
+    brief: "巡海观市，五日召还",
+    deed: "复起知登州，十月到任五日即召还朝。其间巡海防、上《登州召还议水军状》，作《登州海市》。",
+    quote: "东方云海空复空，群仙出没空明中。",
+    source: "《登州海市》"
+  },
+  {
+    year: 1094,
+    era: "绍圣元年",
+    ancient: "惠州 · 鹅城",
+    place: "惠州",
+    modern: "今广东惠州 · 西湖泗洲塔一带",
+    lat: 23.092628, lng: 114.397026,
+    ch: "惠",
+    title: "谪居惠州",
+    brief: "助修桥，啖荔岭南",
+    deed: "贬惠州安置，助修东新桥、西新桥，倡议引水、推广秧马水碓；侍妾王朝云病逝。作《食荔枝》。",
+    quote: "日啖荔枝三百颗，不辞长作岭南人。",
+    source: "《惠州一绝》（《食荔枝二首·其二》）"
+  },
+  {
+    year: 1097,
+    era: "绍圣四年",
+    ancient: "儋州 · 儋耳",
+    place: "儋州",
+    modern: "今海南儋州 · 中和镇东坡书院",
+    lat: 19.740587, lng: 109.357980,
+    ch: "儋",
+    title: "远谪儋耳",
+    brief: "桄榔庵中，讲学黎汉",
+    deed: "责授琼州别驾、昌化军安置，居桄榔庵。与黎汉百姓相处，办学讲学，姜唐佐从游；元符三年遇赦北归，作《六月二十日夜渡海》。",
+    quote: "九死南荒吾不恨，兹游奇绝冠平生。",
+    source: "《六月二十日夜渡海》"
+  },
+  {
+    year: 1101,
+    era: "建中靖国元年",
+    ancient: "常州 · 毗陵",
+    place: "常州",
+    modern: "今江苏常州 · 前北岸藤花旧馆",
+    lat: 31.777477, lng: 119.960457,
+    ch: "常",
+    title: "终老常州",
+    brief: "北归避暑，卒于藤花旧馆",
+    deed: "遇赦北归，暑毒瘴疾大作。七月抵常州，借居顾塘桥孙氏馆（今藤花旧馆），七月二十八日卒，年六十六。",
+    quote: "问汝平生功业，黄州惠州儋州。",
+    source: "《自题金山画像》"
+  }
+];
+
+/* =========================================================
+   二、配置与运行状态
+   ========================================================= */
+var CONFIG = {
+  holdMs: 2200,            // 每到一站停留时长（毫秒）
+  minZoom: 3,
+  maxZoom: 13,
+  focusZoom: 6.15,         // 聚焦单站时的缩放级别
+  overviewThreshold: 4.75, // 低于此缩放视为“全景”，标记收小、隐藏常驻标签
+  // 全景时东部三站（杭州、湖州、常州）几乎重叠：把其中两枚朱印略作扇形散开，
+  // 用细引线连回真实坐标，保证每一站都能被点中；放大后自动归位
+  overviewSpread: { 3: { dx: 26, dy: 24 }, 6: { dx: -16, dy: 34 } },
+  sdkWaitMax: 52,          // 轮询 SDK 次数（约 6.2 秒）
+  tileTimeoutMs: 8500      // 底图瓦片加载超时（毫秒）
+};
+var CN = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"];
+var QUOTE_PER_COL = 6;     // 竖排名句每列容纳字数（配合 CSS 行高与高度）
+
+var state = {
+  mode: "idle",        // idle | playing | paused
+  current: -1,         // 当前所在站；-1 表示尚未启程（全景待机）
+  selected: null,      // 当前浮层卡片对应的站
+  leg: null,           // { from, to, t, duration } 当前行走区间
+  hold: 0,             // 到站停留剩余毫秒
+  finished: false,     // 是否已走完十二程
+  mapReady: false,
+  fallbackReason: "",
+  needsProject: true,
+  walkPhase: 0,        // 行走摆动相位（仅行走时推进）
+  idlePhase: 0,        // 驻足呼吸相位
+  arrowClock: 0        // 金箭头流动相位
+};
+
+var $ = function (id) { return document.getElementById(id); };
+var timelineEl, timelineWrap, mapStage, mapFrame, mapEl, routeHalo, routeShadow, routeMain, routeDash, routeArrows;
+var markerLayer, walkerEl, walkerInner, walkerTag, cardEl, fallbackEl, fallbackDetail, mapLoadingEl;
+var btnPlay, btnPause, btnReplay, btnOverview, btnZoomIn, btnZoomOut, btnReload, ctrlStep, ctrlSub, pauseLabel;
+
+var map = null;
+var markers = [];
+var legs = null;          // 由当前屏幕投影生成的 11 段二次贝塞尔
+var screenPts = [];       // 12 站当前屏幕坐标
+var arrowPool = [];
+var ARROW_POOL_SIZE = 36;
+var lastTs = 0;
+var tileTimer = null;
+var tileLoaded = false;
+var resizeTimer = null;
+var walkerPos = { x: 0, y: 0 };
+
+/* =========================================================
+   三、工具函数
+   ========================================================= */
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function padIndex(n) { return ("0" + n).slice(-2); }
+function hasWebGL() {
+  try {
+    var c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl") || c.getContext("experimental-webgl")));
+  } catch (e) { return false; }
+}
+function haversineKm(aLat, aLng, bLat, bLng) {
+  var R = 6371;
+  var dLat = (bLat - aLat) * Math.PI / 180;
+  var dLng = (bLng - aLng) * Math.PI / 180;
+  var s1 = Math.sin(dLat / 2), s2 = Math.sin(dLng / 2);
+  var h = s1 * s1 + Math.cos(aLat * Math.PI / 180) * Math.cos(bLat * Math.PI / 180) * s2 * s2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function travelDuration(from) {
+  var a = STATIONS[from], b = STATIONS[from + 1];
+  var km = haversineKm(a.lat, a.lng, b.lat, b.lng);
+  return clamp(1900 + km * 1.05, 2300, 4000);
+}
+function hexToRgba(hex, alpha) {
+  var h = hex.replace("#", "");
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var n = parseInt(h, 16);
+  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + alpha + ")";
+}
+
+/* =========================================================
+   四、DOM 引用与初始化
+   ========================================================= */
+function cacheDom() {
+  timelineEl = $("timeline");
+  timelineWrap = timelineEl.parentNode;
+  mapStage = $("mapStage");
+  mapFrame = $("mapFrame");
+  mapEl = $("map");
+  routeHalo = $("routeHalo");
+  routeShadow = $("routeShadow");
+  routeMain = $("routeMain");
+  routeDash = $("routeDash");
+  routeArrows = $("routeArrows");
+  markerLayer = $("markerLayer");
+  walkerEl = $("walker");
+  walkerInner = $("walkerInner");
+  walkerTag = $("walkerTag");
+  cardEl = $("card");
+  fallbackEl = $("fallback");
+  fallbackDetail = $("fallbackDetail");
+  mapLoadingEl = $("mapLoading");
+  btnPlay = $("btnPlay");
+  btnPause = $("btnPause");
+  btnReplay = $("btnReplay");
+  btnOverview = $("btnOverview");
+  btnZoomIn = $("btnZoomIn");
+  btnZoomOut = $("btnZoomOut");
+  btnReload = $("btnReload");
+  ctrlStep = $("ctrlStep");
+  ctrlSub = $("ctrlSub");
+  pauseLabel = $("pauseLabel");
+}
+
+/* 左年表：12 条可滚动列表 */
+function buildTimeline() {
+  var frag = document.createDocumentFragment();
+  STATIONS.forEach(function (s, i) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "stop";
+    btn.setAttribute("data-index", String(i));
+    btn.setAttribute("aria-label", "第" + CN[i] + "站 " + s.place + "，" + s.year + "年，" + s.brief);
+    btn.innerHTML =
+      '<span class="stop-year"><b>' + s.year + '</b><i>' + s.era + '</i></span>' +
+      '<span class="stop-dot" aria-hidden="true"></span>' +
+      '<span class="stop-body"><span class="stop-place">' + s.place + '</span>' +
+      '<span class="stop-deed">' + s.brief + '</span></span>';
+    btn.addEventListener("click", function () { jumpToStation(i); });
+    frag.appendChild(btn);
+  });
+  timelineEl.appendChild(frag);
+}
+
+/* 标记：朱砂圆印 + 手绘感外圈 + 指向尖 */
+var MARKER_RING_SVG =
+  '<svg viewBox="0 0 42 42" aria-hidden="true">' +
+    '<circle cx="21" cy="21" r="19.4" fill="none" stroke="#B23A2E" stroke-width="1.05" stroke-dasharray="2.6 2.2 7 1.9" opacity="0.58"></circle>' +
+  '</svg>';
+
+function buildMarkers() {
+  var frag = document.createDocumentFragment();
+  STATIONS.forEach(function (s, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "marker";
+    b.setAttribute("data-index", String(i));
+    b.setAttribute("aria-label", s.place + "，" + s.year + "年，" + s.brief);
+    var sp = CONFIG.overviewSpread[i];
+    var stem = "";
+    if (sp) {
+      // 引线：从真实坐标（局部 x=17-dx, y=44-dy）指向散开后朱印的底尖（17,44）
+      stem = '<svg class="marker-stem" viewBox="0 0 34 44" aria-hidden="true">' +
+        '<line x1="' + (17 - sp.dx) + '" y1="' + (44 - sp.dy) + '" x2="17" y2="44"></line>' +
+        '<circle cx="' + (17 - sp.dx) + '" cy="' + (44 - sp.dy) + '" r="2.2"></circle>' +
+      '</svg>';
+    }
+    b.innerHTML = stem +
+      '<span class="marker-seal">' + MARKER_RING_SVG +
+        '<span class="marker-ch">' + s.ch + '</span>' +
+      '</span>' +
+      '<span class="marker-tail" aria-hidden="true"></span>' +
+      '<span class="marker-label"><b>' + s.place + '</b><i>' + s.year + '</i></span>';
+    b.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      jumpToStation(i);
+    });
+    frag.appendChild(b);
+    markers.push(b);
+  });
+  markerLayer.appendChild(frag);
+}
+
+/* 金箭头池：每帧按线段弧长摆位，形成持续向前流动的箭头 */
+function buildArrowPool() {
+  var ns = "http://www.w3.org/2000/svg";
+  for (var i = 0; i < ARROW_POOL_SIZE; i++) {
+    var p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M 5.2 0 L -3.7 -4.1 L -1.6 0 L -3.7 4.1 Z");
+    p.setAttribute("fill", "#CDA65E");
+    p.setAttribute("stroke", "#FBF7EC");
+    p.setAttribute("stroke-width", "1.05");
+    p.setAttribute("stroke-linejoin", "round");
+    p.style.display = "none";
+    routeArrows.appendChild(p);
+    arrowPool.push(p);
+  }
+}
+
+/* =========================================================
+   五、地图：代理接入、事件、投影与兜底
+   ========================================================= */
+function setFallbackText(reason) {
+  var msg = "腾讯底图暂不可用。";
+  if (reason === "proxy") msg = "未检测到本地地图代理（WorkBuddy 代理端口尚未注入）。";
+  else if (reason === "sdk") msg = "腾讯地图脚本未能加载，可能是网络受限或代理服务未启动。";
+  else if (reason === "webgl") msg = "当前浏览器未启用 WebGL，无法渲染腾讯矢量底图。";
+  else if (reason === "size") msg = "地图容器尺寸异常，底图未能展开。";
+  else if (reason === "tiles") msg = "底图瓦片加载超时，腾讯底图暂不可用。";
+  else if (reason === "init") msg = "地图初始化未成功，腾讯底图暂不可用。";
+  // 直接双击 html 时协议为 file:，腾讯地图 SDK 会拒绝运行——给出最可直接执行的做法
+  if (location.protocol === "file:") {
+    msg = "当前以 file:// 直接打开，浏览器禁止腾讯地图脚本运行。请双击同目录「预览.bat」后再访问。";
+  }
+  if (fallbackDetail) fallbackDetail.textContent = msg;
+  document.documentElement.setAttribute("data-open-mode", location.protocol === "file:" ? "file" : "http");
+}
+
+function enableFallback(reason) {
+  if (state.fallbackReason === reason && !state.mapReady) return;
+  state.fallbackReason = reason;
+  state.mapReady = false;
+  if (tileTimer) { clearTimeout(tileTimer); tileTimer = null; }
+  state.mode = "idle";
+  state.leg = null;
+  state.hold = 0;
+  state.needsProject = false;
+  mapStage.classList.remove("is-ready");
+  mapStage.classList.remove("is-paused");
+  mapStage.classList.add("is-fallback");
+  mapFrame.classList.add("has-fallback");
+  setFallbackText(reason);
+  syncControls();
+}
+
+function callEase(target, opts) {
+  if (!state.mapReady || !map) return;
+  try {
+    if (map.easeTo) {
+      map.easeTo(target, opts || {});
+    } else {
+      if (target.center && map.setCenter) map.setCenter(target.center);
+      if (typeof target.zoom === "number" && map.setZoom) map.setZoom(target.zoom);
+      state.needsProject = true;
+    }
+  } catch (e) {
+    state.needsProject = true;
+  }
+}
+
+function updateOverviewClass() {
+  if (!state.mapReady || !map) return;
+  try {
+    var z = map.getZoom ? map.getZoom() : 4;
+    mapStage.classList.toggle("is-overview", z < CONFIG.overviewThreshold);
+  } catch (e) { /* 个别版本无 getZoom 时保持原状 */ }
+}
+
+function computeOverviewZoom() {
+  var w = mapStage.clientWidth || 1000;
+  var h = mapStage.clientHeight || 620;
+  var usableW = Math.max(420, w - 110);
+  var usableH = Math.max(300, h - 175);
+  // 以中国全图约 62° 经度、44.5° 等效纬度（含倾斜余量）估算可容纳的缩放级别
+  var pxPerDeg = Math.min(usableW / 62, usableH / 44.5);
+  var world = Math.max(256, pxPerDeg * 360);
+  return clamp(Math.log(world / 256) / Math.LN2, 3.2, 5.1);
+}
+
+function glideToOverview(duration) {
+  if (!state.mapReady || !map) return;
+  var z = computeOverviewZoom();
+  callEase(
+    { center: new TMap.LatLng(35.4, 105.4), zoom: z },
+    { duration: duration || 0, offset: [0, -14] }
+  );
+}
+
+function focusStation(i) {
+  if (!state.mapReady || !map) return;
+  var w = mapStage.clientWidth || 1000;
+  var zoom = w < 760 ? 5.5 : (w < 900 ? 5.85 : CONFIG.focusZoom);
+  var offX = w >= 900 ? -150 : (w >= 760 ? -90 : 0);
+  callEase(
+    { center: new TMap.LatLng(STATIONS[i].lat, STATIONS[i].lng), zoom: zoom },
+    { duration: 900, offset: [offX, 26] }
+  );
+}
+
+// 行旅段取景：把起点与终点同时纳入视野，保证小人全程在画面内沿线路行走
+// （到站后 focusStation 会再平滑推近；长途如登州→惠州、儋州→常州尤其需要）
+function frameLeg(from, to) {
+  if (!state.mapReady || !map) return;
+  var a = STATIONS[from], b = STATIONS[to];
+  if (!a || !b) return;
+  var w = mapStage.clientWidth || 1000;
+  var h = mapStage.clientHeight || 620;
+  // 可用区域：左右留余量，底部让开漫游控制条（约 84px），再乘 0.88 作为呼吸边
+  var usableW = Math.max(360, w - 150) * 0.88;
+  var usableH = Math.max(260, h - 170) * 0.88;
+  // Web 墨卡托投影下的归一化跨度
+  var merc = function (lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); };
+  var dxFrac = Math.abs(b.lng - a.lng) / 360;
+  var dyFrac = Math.abs(merc(a.lat) - merc(b.lat)) / (2 * Math.PI);
+  var zx = dxFrac > 1e-7 ? Math.log(usableW / (dxFrac * 256)) / Math.LN2 : 9;
+  var zy = dyFrac > 1e-7 ? Math.log(usableH / (dyFrac * 256)) / Math.LN2 : 9;
+  var focusLevel = w < 760 ? 5.5 : (w < 900 ? 5.85 : CONFIG.focusZoom);
+  var zoom = clamp(Math.min(zx, zy), 4.85, focusLevel);
+  var center = new TMap.LatLng((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
+  // 垂直略向上偏，避免线路被底部控制条遮住
+  callEase({ center: center, zoom: zoom }, { duration: 950, offset: [0, -26] });
+}
+
+function bindMapEvents() {
+  var refresh = function () { state.needsProject = true; };
+  ["pan", "zoom", "drag", "center_changed", "bounds_changed", "resize", "idle"].forEach(function (ev) {
+    try { map.on(ev, refresh); } catch (e) { /* 忽略不支持的事件 */ }
+  });
+  try { map.on("zoom", updateOverviewClass); } catch (e) { }
+  try { map.on("idle", updateOverviewClass); } catch (e) { }
+
+  tileLoaded = false;
+  try {
+    map.on("tilesloaded", function () {
+      tileLoaded = true;
+      if (tileTimer) { clearTimeout(tileTimer); tileTimer = null; }
+      mapStage.classList.add("is-ready");
+      state.needsProject = true;
+    });
+  } catch (e) { /* 无 tilesloaded 时由看门狗处理 */ }
+
+  tileTimer = setTimeout(function () {
+    if (!tileLoaded && state.mapReady) enableFallback("tiles");
+  }, CONFIG.tileTimeoutMs);
+}
+
+function initMap() {
+  if (state.mapReady) return true;
+  if (!hasWebGL()) { enableFallback("webgl"); return false; }
+  if (!window.TMap) { enableFallback("sdk"); return false; }
+  if (!mapEl || !mapEl.clientWidth || !mapEl.clientHeight) { enableFallback("size"); return false; }
+
+  try {
+    map = new TMap.Map(mapEl, {
+      center: new TMap.LatLng(35.4, 105.4),
+      zoom: 4,
+      minZoom: CONFIG.minZoom,
+      maxZoom: CONFIG.maxZoom,
+      pitch: 0,
+      rotation: 0,
+      viewMode: "2D",
+      showControl: false
+    });
+    try { if (map.setMinZoom) map.setMinZoom(CONFIG.minZoom); } catch (e) { }
+    try { if (map.setMaxZoom) map.setMaxZoom(CONFIG.maxZoom); } catch (e) { }
+
+    state.mapReady = true;
+    mapStage.classList.remove("is-fallback");
+    mapFrame.classList.remove("has-fallback");
+    bindMapEvents();
+
+    // 首屏：中国全图视野，小人立于眉山，等待启程
+    glideToOverview(0);
+    state.needsProject = true;
+    updateOverviewClass();
+    projectAll();
+    syncControls();
+
+    // 若首屏未收到瓦片回调，看门狗会在 tileTimeoutMs 后兜底
+    return true;
+  } catch (err) {
+    if (window.console && console.warn) console.warn("[东坡行迹] 地图初始化失败", err);
+    enableFallback("init");
+    return false;
+  }
+}
+
+function startMapBoot() {
+  if (window.__tmapProxyLikelyMissing) { enableFallback("proxy"); return; }
+  var tries = 0;
+  (function wait() {
+    if (window.TMap) { initMap(); return; }
+    if (window.__TMAP_SDK_ERROR || tries > CONFIG.sdkWaitMax) { enableFallback("sdk"); return; }
+    tries++;
+    setTimeout(wait, 120);
+  })();
+}
+
+/* 监听容器尺寸变化：通知地图重算尺寸，并重新投影自绘层 */
+function bindResize() {
+  window.addEventListener("resize", function () {
+    state.needsProject = true;
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (state.mapReady && map && map.resize) { try { map.resize(); } catch (e) { } }
+      state.needsProject = true;
+    }, 120);
+  });
+  if (window.ResizeObserver) {
+    try {
+      new ResizeObserver(function () {
+        if (state.mapReady && map && map.resize) { try { map.resize(); } catch (e) { } }
+        state.needsProject = true;
+      }).observe(mapStage);
+    } catch (e) { /* 忽略 */ }
+  }
+}
+
+/* =========================================================
+   六、投影与行迹几何
+   ---------------------------------------------------------
+   不依赖地图内部覆盖物：每帧/每次地图变化时，用
+   map.projectToContainer 将 12 站投影到屏幕像素；
+   连线、箭头、小人均基于这 12 个像素点即时计算，
+   因此缩放、平移、easeTo 动画期间天然保持同步。
+   ========================================================= */
+function quadAt(leg, t) {
+  if (!leg || leg.len <= 0.0001) return leg ? { x: leg.a.x, y: leg.a.y } : { x: 0, y: 0 };
+  var u = 1 - t;
+  return {
+    x: u * u * leg.a.x + 2 * u * t * leg.c.x + t * t * leg.b.x,
+    y: u * u * leg.a.y + 2 * u * t * leg.c.y + t * t * leg.b.y
+  };
+}
+function quadTangent(leg, t) {
+  var u = 1 - t;
+  var dx = 2 * u * (leg.c.x - leg.a.x) + 2 * t * (leg.b.x - leg.c.x);
+  var dy = 2 * u * (leg.c.y - leg.a.y) + 2 * t * (leg.b.y - leg.c.y);
+  if (Math.abs(dx) + Math.abs(dy) < 1e-6) return { x: 1, y: 0 };
+  return { x: dx, y: dy };
+}
+/* 弧长参数化：让走线与箭头在曲线上保持匀速 */
+function tAtArc(leg, dist) {
+  if (!leg || leg.len <= 0.0001) return 0;
+  var d = clamp(dist, 0, leg.len);
+  var N = leg.N;
+  var step = leg.len / N;
+  var j = Math.floor(d / step);
+  j = clamp(j, 0, N - 1);
+  while (j < N - 1 && leg.arc[j + 1] < d) j++;
+  while (j > 0 && leg.arc[j] > d) j--;
+  var seg = leg.arc[j + 1] - leg.arc[j];
+  var frac = seg > 0.00001 ? (d - leg.arc[j]) / seg : 0;
+  return (j + frac) / N;
+}
+
+function buildLegs() {
+  legs = [];
+  // 行迹重心：用于让每一段弧线尽量朝路网外侧鼓出，避免在东部密集处缠成一团
+  var cx = 0, cy = 0;
+  for (var m = 0; m < screenPts.length; m++) { cx += screenPts[m].x; cy += screenPts[m].y; }
+  cx /= Math.max(1, screenPts.length); cy /= Math.max(1, screenPts.length);
+
+  for (var i = 0; i < screenPts.length - 1; i++) {
+    var a = screenPts[i], b = screenPts[i + 1];
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (d < 0.001) {
+      legs.push({ a: a, b: b, c: { x: a.x, y: a.y }, len: 0, arc: [0, 0], N: 1 });
+      continue;
+    }
+    var nx = -dy / d, ny = dx / d;
+    // 弯幅随屏幕弦长收敛：全景时舒展，聚焦时仍是流畅的大弧
+    var bend = Math.min(d * 0.12, 58);
+    var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    // 默认朝远离重心的方向弯；三段跨度最大的折返（黄→登、登→惠、儋→常）手工定向：
+    // 黄→登 向东南绕开中原，登→惠 沿东海下行，儋→常 自岭南内陆北归，形成一往一返两条不重叠的长弧
+    var sign;
+    if (i === 7) sign = 1;
+    else if (i === 8 || i === 10) sign = -1;
+    else {
+      var ax = mx + nx * bend - cx, ay = my + ny * bend - cy;
+      var bx = mx - nx * bend - cx, by = my - ny * bend - cy;
+      sign = (ax * ax + ay * ay >= bx * bx + by * by) ? 1 : -1;
+    }
+    var c = { x: mx + nx * bend * sign, y: my + ny * bend * sign };
+    var N = 24;
+    var arc = [0], total = 0, prev = { x: a.x, y: a.y };
+    for (var j = 1; j <= N; j++) {
+      var t = j / N, u = 1 - t;
+      var px = u * u * a.x + 2 * u * t * c.x + t * t * b.x;
+      var py = u * u * a.y + 2 * u * t * c.y + t * t * b.y;
+      total += Math.sqrt((px - prev.x) * (px - prev.x) + (py - prev.y) * (py - prev.y));
+      arc.push(total);
+      prev = { x: px, y: py };
+    }
+    legs.push({ a: a, b: b, c: c, len: total, arc: arc, N: N });
+  }
+}
+
+function drawRoutes() {
+  if (!legs || !legs.length) {
+    [routeHalo, routeShadow, routeMain, routeDash].forEach(function (p) { p.setAttribute("d", ""); });
+    return;
+  }
+  var f = function (v) { return v.toFixed(1); };
+  var d = "M " + f(legs[0].a.x) + " " + f(legs[0].a.y);
+  for (var i = 0; i < legs.length; i++) {
+    var l = legs[i];
+    d += " Q " + f(l.c.x) + " " + f(l.c.y) + " " + f(l.b.x) + " " + f(l.b.y);
+  }
+  routeHalo.setAttribute("d", d);
+  routeShadow.setAttribute("d", d);
+  routeMain.setAttribute("d", d);
+  routeDash.setAttribute("d", d);
+}
+
+function projectAll() {
+  if (!state.mapReady || !map) return;
+  var w = mapStage.clientWidth, h = mapStage.clientHeight;
+  if (w <= 0 || h <= 0) return;
+
+  screenPts = STATIONS.map(function (s) {
+    var p = map.projectToContainer(new TMap.LatLng(s.lat, s.lng));
+    return { x: p.x, y: p.y };
+  });
+
+  // 全景时把东部两枚重叠的朱印扇形散开（引线连回真实坐标）；放大后归位
+  var spread = false;
+  try { spread = !!(map.getZoom && map.getZoom() < CONFIG.overviewThreshold); } catch (e) { }
+  for (var i = 0; i < markers.length; i++) {
+    var p = screenPts[i];
+    var el = markers[i];
+    var sp = (spread && CONFIG.overviewSpread[i]) ? CONFIG.overviewSpread[i] : null;
+    var mx = p.x + (sp ? sp.dx : 0), my = p.y + (sp ? sp.dy : 0);
+    el.style.transform = "translate3d(" + mx.toFixed(2) + "px," + my.toFixed(2) + "px,0)";
+    var visible = mx > -70 && mx < w + 70 && my > -80 && my < h + 80;
+    el.style.visibility = visible ? "visible" : "hidden";
+  }
+
+  buildLegs();
+  drawRoutes();
+  state.needsProject = false;
+  updateOverviewClass();
+}
+
+/* =========================================================
+   七、金箭头、小人位置更新
+   ========================================================= */
+function updateArrows() {
+  var idx = 0;
+  if (!state.mapReady || !legs) {
+    for (var k = 0; k < arrowPool.length; k++) arrowPool[k].style.display = "none";
+    return;
+  }
+  var w = mapStage.clientWidth, h = mapStage.clientHeight;
+  for (var i = 0; i < legs.length; i++) {
+    var leg = legs[i];
+    if (leg.len < 44) continue;
+    var n = Math.max(1, Math.round(leg.len / 120));
+    var step = leg.len / n;
+    var off = ((state.arrowClock * 0.03 + i * 37) % step + step) % step; // 约 30px/秒
+    for (var j = 0; j < n; j++) {
+      var dist = off + j * step;
+      if (dist < 24 || dist > leg.len - 24) continue;
+      var t = tAtArc(leg, dist);
+      var p = quadAt(leg, t);
+      if (p.x < -40 || p.y < -40 || p.x > w + 40 || p.y > h + 40) continue;
+      if (idx >= arrowPool.length) break;
+      var tan = quadTangent(leg, t);
+      var ang = Math.atan2(tan.y, tan.x) * 180 / Math.PI;
+      var el = arrowPool[idx++];
+      el.style.display = "";
+      el.setAttribute("transform", "translate(" + p.x.toFixed(1) + " " + p.y.toFixed(1) + ") rotate(" + ang.toFixed(1) + ")");
+    }
+  }
+  for (var m = idx; m < arrowPool.length; m++) arrowPool[m].style.display = "none";
+}
+
+/* 小人驻留的站：无行走段时在 current；全景时归位到第 1 站 */
+function walkerStationIndex() {
+  if (state.leg) return -1;
+  return state.current >= 0 ? state.current : 0;
+}
+
+function updateWalkerVisual() {
+  if (!state.mapReady || !screenPts.length) return;
+  var pos, walking = !!state.leg;
+  if (state.leg && legs && legs[state.leg.from]) {
+    var leg = legs[state.leg.from];
+    var t = tAtArc(leg, state.leg.t * leg.len);
+    pos = quadAt(leg, t);
+  } else {
+    var idx = state.current >= 0 ? state.current : 0;
+    pos = screenPts[idx];
+  }
+  if (!pos) return;
+  walkerPos.x = pos.x;
+  walkerPos.y = pos.y;
+  walkerEl.style.transform = "translate3d(" + pos.x.toFixed(2) + "px," + pos.y.toFixed(2) + "px,0)";
+
+  var bob, sway;
+  if (walking) {
+    // walkPhase 仅在播放时推进；暂停即冻结在当下的摆动姿态
+    bob = Math.abs(Math.sin(state.walkPhase)) * 3.2;
+    sway = Math.sin(state.walkPhase) * 3.0;
+  } else {
+    bob = 1.0 + Math.sin(state.idlePhase) * 0.9;
+    sway = Math.sin(state.idlePhase * 0.5) * 0.8;
+  }
+  walkerInner.style.transform = "translate3d(0," + (-bob).toFixed(2) + "px,0) rotate(" + sway.toFixed(2) + "deg)";
+
+  // 驻留时显示地名牌；行走途中隐藏
+  var showTag = !state.leg;
+  walkerEl.classList.toggle("show-tag", showTag);
+  if (showTag) {
+    var ti = state.current >= 0 ? state.current : 0;
+    walkerTag.textContent = STATIONS[ti].place + " · " + STATIONS[ti].year;
+  }
+}
+
+/* =========================================================
+   八、界面状态：年表高亮、标记、卡片、控制条
+   ========================================================= */
+function setActiveTimeline(idx) {
+  var items = timelineEl.querySelectorAll(".stop");
+  for (var i = 0; i < items.length; i++) {
+    var active = idx >= 0 && i === idx;
+    items[i].classList.toggle("is-active", active);
+    items[i].classList.toggle("is-past", idx >= 0 && i < idx);
+    if (active) items[i].setAttribute("aria-current", "step");
+    else items[i].removeAttribute("aria-current");
+  }
+  if (idx >= 0) {
+    var item = timelineEl.querySelector('.stop[data-index="' + idx + '"]');
+    if (!item) return;
+    // 手动计算 scrollTop 居中定位，避免使用 scrollIntoView
+    var lr = timelineEl.getBoundingClientRect();
+    var ir = item.getBoundingClientRect();
+    var itemTop = ir.top - lr.top + timelineEl.scrollTop;
+    var target = itemTop - (timelineEl.clientHeight - ir.height) / 2;
+    var maxTop = Math.max(0, timelineEl.scrollHeight - timelineEl.clientHeight);
+    timelineEl.scrollTo({ top: clamp(target, 0, maxTop), behavior: "smooth" });
+  }
+}
+
+function updateMarkerStates() {
+  var at = walkerStationIndex();
+  for (var i = 0; i < markers.length; i++) {
+    markers[i].classList.toggle("is-selected", state.selected === i);
+    markers[i].classList.toggle("is-at-walker", i === at);
+  }
+}
+
+function quoteColumns(q) {
+  var len = Array.from(q.replace(/\s/g, "")).length;
+  return Math.max(1, Math.ceil(len / QUOTE_PER_COL));
+}
+
+function renderCard(i) {
+  if (i === null || i === undefined || i < 0) { closeCard(); return; }
+  var s = STATIONS[i];
+  var cols = quoteColumns(s.quote);
+  cardEl.innerHTML =
+    '<button class="card-close" type="button" id="cardClose" aria-label="收起诗笺">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>' +
+    '</button>' +
+    '<div class="card-kicker">第' + CN[i] + '程 · ' + s.era + '</div>' +
+    '<div class="card-head">' +
+      '<div class="card-head-main">' +
+        '<h2 class="card-place">' + s.place + '</h2>' +
+        '<div class="card-modern">' + s.modern + '</div>' +
+      '</div>' +
+      '<div class="card-year" aria-label="公元' + s.year + '年">' + s.year + '</div>' +
+    '</div>' +
+    '<div class="card-rule" aria-hidden="true"></div>' +
+    '<div class="deed">' +
+      '<span class="sec-mark" aria-hidden="true">事迹</span>' +
+      '<p>' + s.deed + '</p>' +
+    '</div>' +
+    '<div class="quote-block">' +
+      '<span class="quote-label" aria-hidden="true">名句</span>' +
+      '<div class="quote-stage">' +
+        '<p class="quote-text" style="--cols:' + cols + '">' + s.quote + '</p>' +
+        '<div class="quote-meta">' +
+          '<span class="quote-source">' + s.source + '</span>' +
+          '<span class="seal quote-seal" aria-label="东坡朱印"><span>东</span><span>坡</span></span>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card-foot">' +
+      '<span>北纬 ' + s.lat.toFixed(2) + '° · 东经 ' + s.lng.toFixed(2) + '°</span>' +
+      '<span>第' + CN[i] + '站 / 共十二站</span>' +
+    '</div>';
+  cardEl.classList.add("is-open");
+  cardEl.setAttribute("aria-hidden", "false");
+  mapFrame.classList.add("card-open");
+  cardEl.scrollTop = 0;
+  var closeBtn = $("cardClose");
+  if (closeBtn) closeBtn.addEventListener("click", closeCardByUser);
+}
+
+function closeCard() {
+  cardEl.classList.remove("is-open");
+  cardEl.setAttribute("aria-hidden", "true");
+  mapFrame.classList.remove("card-open");
+}
+
+function closeCardByUser() {
+  state.selected = null;
+  closeCard();
+  updateMarkerStates();
+  syncControls();
+}
+
+function syncControls() {
+  var ready = state.mapReady;
+  btnPlay.disabled = !ready || state.mode !== "idle";
+  btnPause.disabled = !ready || state.mode === "idle";
+  btnReplay.disabled = !ready;
+  btnZoomIn.disabled = !ready;
+  btnZoomOut.disabled = !ready;
+  btnOverview.disabled = false; // 兜底状态下也可清除选中与卡片
+
+  var paused = state.mode === "paused";
+  btnPause.classList.toggle("is-continue", paused);
+  pauseLabel.textContent = paused ? "继续" : "暂停";
+  btnPause.setAttribute("aria-pressed", paused ? "true" : "false");
+
+  var step = "待启程";
+  var sub = "点选朱印或年表";
+  if (!ready) {
+    step = "舆图未展";
+    sub = state.fallbackReason === "proxy" ? "未检测到地图代理" : "底图暂不可用";
+  } else if (state.mode === "paused") {
+    step = "已暂停";
+    if (state.leg) sub = STATIONS[state.leg.from].place + " → " + STATIONS[state.leg.to].place;
+    else if (state.current >= 0) sub = STATIONS[state.current].place + " · " + STATIONS[state.current].year;
+  } else if (state.mode === "playing") {
+    if (state.leg) {
+      step = "行旅中";
+      sub = STATIONS[state.leg.from].place + " → " + STATIONS[state.leg.to].place;
+    } else if (state.current >= 0) {
+      step = "第" + CN[state.current] + "程";
+      sub = STATIONS[state.current].place + " · " + STATIONS[state.current].year;
+    }
+  } else {
+    if (state.finished) {
+      step = "行旅已尽";
+      sub = "常州 · 1101";
+    } else if (state.current >= 0) {
+      step = "第" + CN[state.current] + "程";
+      sub = STATIONS[state.current].place + " · " + STATIONS[state.current].year;
+    }
+  }
+  ctrlStep.textContent = step;
+  ctrlSub.textContent = sub;
+}
+
+/* =========================================================
+   九、漫游状态机
+   ---------------------------------------------------------
+   idle --开始漫游--> playing --到站停留结束--> 下一段
+   playing --暂停--> paused --继续--> playing
+   任何点击标记/年表：立即打断（清空 leg/hold），跳到目标站并进入 idle
+   ========================================================= */
+function restartJourney() {
+  if (!state.mapReady) return;
+  state.mode = "playing";
+  state.finished = false;
+  state.leg = null;
+  state.current = 0;
+  state.selected = 0;
+  state.hold = CONFIG.holdMs;
+  state.walkPhase = 0;
+  mapStage.classList.remove("is-paused");
+  renderCard(0);
+  setActiveTimeline(0);
+  updateMarkerStates();
+  focusStation(0);
+  syncControls();
+}
+
+function startOrResume() {
+  if (!state.mapReady) return;
+  if (state.mode === "playing") return;
+  if (state.mode === "paused") { togglePause(); return; }
+  if (state.finished || state.current < 0) { restartJourney(); return; }
+
+  // 曾被打断或收起诗笺：从当前站短暂整备后继续向前
+  if (state.selected !== state.current) {
+    state.selected = state.current;
+    renderCard(state.current);
+    updateMarkerStates();
+  }
+  state.hold = 800;
+  state.mode = "playing";
+  state.walkPhase = 0;
+  mapStage.classList.remove("is-paused");
+  syncControls();
+}
+
+function togglePause() {
+  if (!state.mapReady) return;
+  if (state.mode === "playing") {
+    state.mode = "paused";
+    mapStage.classList.add("is-paused");
+  } else if (state.mode === "paused") {
+    state.mode = "playing";
+    mapStage.classList.remove("is-paused");
+  }
+  syncControls();
+}
+
+function jumpToStation(i) {
+  i = clamp(i, 0, STATIONS.length - 1);
+  state.mode = "idle";
+  state.finished = false;
+  state.leg = null;
+  state.hold = 0;
+  state.walkPhase = 0;
+  state.current = i;
+  state.selected = i;
+  mapStage.classList.remove("is-paused");
+  renderCard(i);
+  setActiveTimeline(i);
+  updateMarkerStates();
+  focusStation(i);
+  syncControls();
+}
+
+function returnOverview() {
+  state.mode = "idle";
+  state.finished = false;
+  state.current = -1;
+  state.selected = null;
+  state.leg = null;
+  state.hold = 0;
+  state.walkPhase = 0;
+  mapStage.classList.remove("is-paused");
+  closeCard();
+  setActiveTimeline(-1);
+  updateMarkerStates();
+  glideToOverview(900);
+  syncControls();
+}
+
+function departFrom(from) {
+  var to = from + 1;
+  state.leg = { from: from, to: to, t: 0, duration: travelDuration(from) };
+  state.selected = null;
+  closeCard();
+  state.walkPhase = 0;
+  frameLeg(from, to);   // 镜头先拉远取整段路线，小人行走时全程可见
+  updateMarkerStates();
+  syncControls();
+}
+
+function arriveAt(to) {
+  state.leg = null;
+  state.walkPhase = 0;
+  state.current = to;
+  state.selected = to;
+  state.hold = CONFIG.holdMs;
+  renderCard(to);
+  setActiveTimeline(to);
+  updateMarkerStates();
+  focusStation(to);
+  syncControls();
+}
+
+function finishJourney() {
+  state.mode = "idle";
+  state.finished = true;
+  state.leg = null;
+  state.hold = 0;
+  state.selected = state.current;
+  renderCard(state.current);
+  setActiveTimeline(state.current);
+  updateMarkerStates();
+  syncControls();
+}
+
+function advance(dt) {
+  state.idlePhase += dt / 1000 * 2.4;
+  state.arrowClock += dt;
+
+  if (state.leg) {
+    state.walkPhase += dt / 1000 * 10.2;
+    state.leg.t += dt / state.leg.duration;
+    if (state.leg.t >= 1) arriveAt(state.leg.to);
+    return;
+  }
+  if (state.current < 0) return;
+
+  state.hold -= dt;
+  if (state.hold <= 0) {
+    if (state.current >= STATIONS.length - 1) finishJourney();
+    else departFrom(state.current);
+  }
+}
+
+function zoomBy(delta) {
+  if (!state.mapReady || !map) return;
+  var z = 4;
+  try { if (map.getZoom) z = map.getZoom(); } catch (e) { }
+  var target = clamp(z + delta, CONFIG.minZoom, CONFIG.maxZoom);
+  callEase({ zoom: target }, { duration: 280 });
+}
+
+/* =========================================================
+   十、事件绑定与主循环
+   ========================================================= */
+function bindEvents() {
+  btnPlay.addEventListener("click", startOrResume);
+  btnPause.addEventListener("click", togglePause);
+  btnReplay.addEventListener("click", restartJourney);
+  btnOverview.addEventListener("click", returnOverview);
+  btnZoomIn.addEventListener("click", function () { zoomBy(1); });
+  btnZoomOut.addEventListener("click", function () { zoomBy(-1); });
+  btnReload.addEventListener("click", function () { location.reload(); });
+  // 小人驻留某站时会盖住该站朱印；点小人（或地名牌）等同于点该站
+  walkerEl.addEventListener("click", function (ev) {
+    if (!state.mapReady || state.leg) return;
+    var idx = walkerStationIndex();
+    if (idx < 0) return;
+    ev.stopPropagation();
+    jumpToStation(idx);
+  });
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  var dt = Math.max(0, Math.min(48, ts - lastTs));
+  lastTs = ts;
+
+  if (state.mode === "playing") {
+    advance(dt);
+  } else if (state.mode === "idle") {
+    // 待机时仍有呼吸与金芒流动；暂停时全部冻结
+    state.idlePhase += dt / 1000 * 2.1;
+    state.arrowClock += dt;
+  }
+
+  if (state.mapReady) {
+    if (state.needsProject || !legs) projectAll();
+    updateWalkerVisual();
+    updateArrows();
+  }
+  requestAnimationFrame(loop);
+}
+
+function boot() {
+  cacheDom();
+  buildTimeline();
+  buildMarkers();
+  buildArrowPool();
+  bindEvents();
+  bindResize();
+  syncControls();
+  updateMarkerStates();
+  updateWalkerVisual();
+  requestAnimationFrame(loop);
+  startMapBoot();
+}
+
+boot();
+</script>
+</body>
+</html>
